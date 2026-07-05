@@ -38,7 +38,7 @@ public class PluginManagerProvider extends ComponentProvider {
     private final JPanel root = new JPanel(new BorderLayout());
     private final JTable table = new JTable(model);
     private final JTextField status = new JTextField(" ");
-    private final PluginDetailsPane details = new PluginDetailsPane();
+    private final PluginDetailsPane details;
     private final JTextField filter = new JTextField();
     private final TableRowSorter<PluginTableModel> sorter = new TableRowSorter<>(model);
     private Consumer<PluginRow> installHandler = r -> {};
@@ -52,8 +52,13 @@ public class PluginManagerProvider extends ComponentProvider {
         super(tool, "Plugin Manager", owner);
         this.service = service;
         this.rowBuilder = new PluginRowBuilder(service);
+        this.details = new PluginDetailsPane(service.getResolver());
         buildUi();
         setDefaultWindowPosition(docking.WindowPosition.WINDOW);
+    }
+
+    public pluginmanager.model.PluginVersion getSelectedVersion() {
+        return details.getSelectedVersion();
     }
 
     public void setInstallHandler(Consumer<PluginRow> handler) {

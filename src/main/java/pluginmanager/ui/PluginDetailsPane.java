@@ -1,18 +1,25 @@
 package pluginmanager.ui;
 
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.io.IOException;
 import java.net.URI;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JComboBox;
 import javax.swing.JEditorPane;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
+import javax.swing.border.EmptyBorder;
 
 import pluginmanager.model.PluginManifest;
 import pluginmanager.model.PluginVersion;
 import pluginmanager.net.HttpFetcher;
+import pluginmanager.version.CompatibilityResolver;
 
 /**
  * Right-hand pane that shows metadata for the selected plugin and, when the
@@ -22,12 +29,16 @@ public class PluginDetailsPane extends JPanel {
 
     private final HttpFetcher http = new HttpFetcher(5000, 15000);
     private final JEditorPane html = new JEditorPane("text/html", "");
+    private final DefaultComboBoxModel<PluginVersion> versionModel = new DefaultComboBoxModel<>();
+    private final JComboBox<PluginVersion> versionPicker = new JComboBox<>(versionModel);
+    private final CompatibilityResolver resolver;
 
     private String metadataHtml = "";
     private long selectionToken;
 
-    public PluginDetailsPane() {
+    public PluginDetailsPane(CompatibilityResolver resolver) {
         super(new BorderLayout());
+        this.resolver = resolver;
         html.setEditable(false);
         html.addHyperlinkListener(e -> {
             if (e.getEventType() == javax.swing.event.HyperlinkEvent.EventType.ACTIVATED) {
@@ -35,19 +46,43 @@ public class PluginDetailsPane extends JPanel {
                 catch (Exception ex) { /* ignore */ }
             }
         });
+        versionPicker.setRenderer((list, value, index, sel, focus) -> {
+            String label = value == null ? "(none available)" : value.getVersion();
+            return new JLabel(label);
+        });
+
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        top.setBorder(new EmptyBorder(2, 6, 2, 6));
+        top.add(new JLabel("Version:"));
+        top.add(versionPicker);
+
+        add(top, BorderLayout.NORTH);
         add(new JScrollPane(html), BorderLayout.CENTER);
         showNone();
+    }
+
+    public PluginVersion getSelectedVersion() {
+        return (PluginVersion) versionPicker.getSelectedItem();
     }
 
     public void showNone() {
         selectionToken++;
         metadataHtml = "";
+        versionModel.removeAllElements();
+        versionPicker.setEnabled(false);
         render("<i>Select a plugin to see details.</i>");
     }
 
     public void show(PluginRow row) {
         long token = ++selectionToken;
         PluginManifest m = row.getManifest();
+
+        versionModel.removeAllElements();
+        List<PluginVersion> compatible = resolver.allCompatible(m);
+        for (PluginVersion c : compatible) versionModel.addElement(c);
+        versionPicker.setEnabled(!compatible.isEmpty());
+        if (row.getBest() != null) versionPicker.setSelectedItem(row.getBest());
+
         PluginVersion v = row.getBest();
         StringBuilder sb = new StringBuilder();
         sb.append("<h2>").append(escape(m.getName())).append("</h2>");

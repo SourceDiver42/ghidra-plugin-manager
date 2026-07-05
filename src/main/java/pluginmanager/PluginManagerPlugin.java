@@ -123,15 +123,22 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
     }
 
     private void installFromUi(PluginRow row) {
+        var picked = provider.getSelectedVersion();
+        if (picked == null) picked = row.getBest();
+        if (picked == null) {
+            provider.setStatus("No compatible version to install");
+            return;
+        }
+        final var version = picked;
         provider.setStatus("Installing " + row.getManifest().getId()
-            + " " + row.getBest().getVersion() + "…");
+            + " " + version.getVersion() + "…");
         CompletableFuture.runAsync(() -> {
             try {
-                service.getInstaller().install(row.getRepository(), row.getManifest(), row.getBest());
+                service.getInstaller().install(row.getRepository(), row.getManifest(), version);
                 provider.setStatus("Installed. Restart Ghidra to activate.");
                 provider.refreshAsync();
                 SwingUtilities.invokeLater(() -> promptRestart(
-                    row.getManifest().getName() + " " + row.getBest().getVersion()
+                    row.getManifest().getName() + " " + version.getVersion()
                         + " was installed. Restart Ghidra to activate the extension.\n\n"
                         + "Some plugins also need enabling via File > Configure after "
                         + "restart."));
