@@ -12,6 +12,18 @@ public final class SourcesWriter {
 
     private SourcesWriter() {}
 
+    public static void writeAll(Path file, java.util.List<RepositorySource> repos) throws IOException {
+        Files.createDirectories(file.getParent());
+        StringBuilder sb = new StringBuilder();
+        for (RepositorySource repo : repos) {
+            sb.append(String.format("name=%s url=%s type=%s enabled=%s%n",
+                repo.getName(), repo.getUrl(),
+                repo.getType().name().toLowerCase(),
+                repo.isEnabled()));
+        }
+        Files.writeString(file, sb.toString());
+    }
+
     public static void append(Path file, RepositorySource repo) throws IOException {
         Files.createDirectories(file.getParent());
         String line = String.format(

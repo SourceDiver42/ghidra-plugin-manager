@@ -20,6 +20,7 @@ import ghidra.util.HelpLocation;
 import ghidra.util.Msg;
 import pluginmanager.config.SourcesWriter;
 import pluginmanager.ui.AddRepositoryDialog;
+import pluginmanager.ui.ManageRepositoriesDialog;
 import pluginmanager.ui.PluginManagerProvider;
 import pluginmanager.ui.PluginRow;
 
@@ -53,6 +54,7 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
             provider.setInstallHandler(this::installFromUi);
             provider.setUninstallHandler(this::uninstallFromUi);
             provider.setAddRepoHandler(this::showAddRepoDialog);
+            provider.setManageReposHandler(this::showManageReposDialog);
             tool.addComponentProvider(provider, false);
             registerOpenAction();
             registerToolOptions();
@@ -104,6 +106,22 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
                 service.getInstaller().setVerifySha(Boolean.TRUE.equals(newV));
             }
         });
+    }
+
+    private void showManageReposDialog() {
+        try {
+            var current = service.readAllSources();
+            ManageRepositoriesDialog dlg = new ManageRepositoriesDialog(current);
+            DockingWindowManager.showDialog(dlg);
+            if (!dlg.isConfirmed()) return;
+            SourcesWriter.writeAll(PluginManagerPaths.sourcesFile(), dlg.getRepositories());
+            service.reloadSources();
+            provider.setStatus("Repositories updated");
+            provider.refreshAsync();
+        } catch (Exception e) {
+            Msg.error(this, "manage repositories failed", e);
+            provider.setStatus("Manage repositories failed: " + e.getMessage());
+        }
     }
 
     private void showAddRepoDialog() {

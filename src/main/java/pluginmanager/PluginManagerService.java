@@ -88,6 +88,14 @@ public class PluginManagerService {
     public List<Repository> getRepositories() { return repositories; }
     public CompatibilityResolver getResolver() { return resolver; }
 
+    /**
+     * Reads the raw source list (including disabled entries) so the UI can
+     * show everything the user has configured, not just what's currently active.
+     */
+    public java.util.List<RepositorySource> readAllSources() throws IOException {
+        return SourcesConfig.load(PluginManagerPaths.sourcesFile()).getRepositories();
+    }
+
     public void dispose() {
         if (updateChecker != null) updateChecker.shutdown();
     }
