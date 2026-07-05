@@ -6,13 +6,15 @@ import java.util.function.Consumer;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.JToolBar;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
+import javax.swing.border.EmptyBorder;
 
 import docking.ComponentProvider;
 import ghidra.framework.plugintool.PluginTool;
@@ -30,7 +32,8 @@ public class PluginManagerProvider extends ComponentProvider {
     private final PluginTableModel model = new PluginTableModel();
     private final JPanel root = new JPanel(new BorderLayout());
     private final JTable table = new JTable(model);
-    private final JLabel status = new JLabel(" ");
+    private final JTextField status = new JTextField(" ");
+    private final PluginDetailsPane details = new PluginDetailsPane();
     private Consumer<PluginRow> installHandler = r -> {};
     private Consumer<PluginRow> uninstallHandler = r -> {};
     private Runnable addRepoHandler = () -> {};
@@ -83,11 +86,28 @@ public class PluginManagerProvider extends ComponentProvider {
         toolbar.add(uninstallButton);
         toolbar.add(addRepo);
 
-        table.getSelectionModel().addListSelectionListener(e -> updateButtons());
+        table.getSelectionModel().addListSelectionListener(e -> {
+            updateButtons();
+            showDetailsForSelection();
+        });
+
+        status.setEditable(false);
+        status.setBorder(new EmptyBorder(2, 6, 2, 6));
+
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
+            new JScrollPane(table), details);
+        split.setResizeWeight(0.55);
+        split.setContinuousLayout(true);
 
         root.add(toolbar, BorderLayout.NORTH);
-        root.add(new JScrollPane(table), BorderLayout.CENTER);
+        root.add(split, BorderLayout.CENTER);
         root.add(status, BorderLayout.SOUTH);
+    }
+
+    private void showDetailsForSelection() {
+        int idx = table.getSelectedRow();
+        if (idx < 0) { details.showNone(); return; }
+        details.show(model.getRow(table.convertRowIndexToModel(idx)));
     }
 
     @Override

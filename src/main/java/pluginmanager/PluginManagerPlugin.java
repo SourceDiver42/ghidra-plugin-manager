@@ -7,7 +7,6 @@ import javax.swing.SwingUtilities;
 import docking.DockingWindowManager;
 import docking.action.DockingAction;
 import docking.action.MenuData;
-import docking.widgets.OptionDialog;
 import ghidra.app.plugin.PluginCategoryNames;
 import ghidra.framework.Application;
 import ghidra.framework.main.ApplicationLevelPlugin;
@@ -35,6 +34,7 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
 
     private static final String OPTIONS_NAME = "Plugin Manager";
     private static final String OPT_ALLOW_BETA = "Include beta channel";
+    private static final String OPT_VERIFY_SHA = "Verify SHA-256 of downloads";
     private static final String OPT_SOURCES_FILE = "Sources file (read-only)";
 
     private PluginManagerService service;
@@ -84,17 +84,24 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
         HelpLocation help = new HelpLocation(getName(), "Options");
         opts.registerOption(OPT_ALLOW_BETA, false, help,
             "Also consider beta-channel plugin versions when resolving updates.");
+        opts.registerOption(OPT_VERIFY_SHA, true, help,
+            "Verify the SHA-256 of downloaded plugin zips against the manifest. "
+                + "Turning this off makes installs from repos without checksums work "
+                + "but skips tamper detection.");
         opts.registerOption(OPT_SOURCES_FILE,
             PluginManagerPaths.sourcesFile().toString(), help,
             "Path to the repository list. Edit this file directly to add or remove repos, "
                 + "or use the Add Repository button in the plugin window.");
 
         service.setAllowBeta(opts.getBoolean(OPT_ALLOW_BETA, false));
+        service.getInstaller().setVerifySha(opts.getBoolean(OPT_VERIFY_SHA, true));
 
         opts.addOptionsChangeListener((OptionsChangeListener) (options, name, oldV, newV) -> {
             if (OPT_ALLOW_BETA.equals(name)) {
                 service.setAllowBeta(Boolean.TRUE.equals(newV));
                 provider.refreshAsync();
+            } else if (OPT_VERIFY_SHA.equals(name)) {
+                service.getInstaller().setVerifySha(Boolean.TRUE.equals(newV));
             }
         });
     }
@@ -136,11 +143,7 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
     }
 
     private void promptRestart(String message) {
-        int choice = OptionDialog.showOptionDialog(null, "Restart Required",
-            message, "Restart Now", "Later", OptionDialog.INFORMATION_MESSAGE);
-        if (choice == OptionDialog.OPTION_ONE) {
-            ghidra.framework.main.AppInfo.getFrontEndTool().exit();
-        }
+        Msg.showInfo(this, null, "Restart Required", message);
     }
 
     private void uninstallFromUi(PluginRow row) {

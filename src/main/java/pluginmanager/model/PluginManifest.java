@@ -16,6 +16,7 @@ public class PluginManifest {
     private final String license;
     private final List<PluginVersion> versions;
     private String baseUrl = "";
+    private String readmeUrl = "";
 
     public PluginManifest(String id, String name, String description, String author,
                           String homepage, String license, List<PluginVersion> versions) {
@@ -31,6 +32,9 @@ public class PluginManifest {
     /** URL the manifest was loaded from -- used to resolve relative artifact paths. */
     public String getBaseUrl() { return baseUrl; }
     public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl == null ? "" : baseUrl; }
+
+    public String getReadmeUrl() { return readmeUrl; }
+    public void setReadmeUrl(String u) { this.readmeUrl = u == null ? "" : u; }
 
     public String getId()          { return id; }
     public String getName()        { return name; }

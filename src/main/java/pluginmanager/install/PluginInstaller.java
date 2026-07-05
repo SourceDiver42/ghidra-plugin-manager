@@ -26,6 +26,7 @@ public class PluginInstaller {
     private final Path extensionsDir;
     private final Path downloadDir;
     private final InstalledRegistry registry;
+    private volatile boolean verifySha = true;
 
     public PluginInstaller(HttpFetcher http, Path extensionsDir, Path downloadDir,
                            InstalledRegistry registry) {
@@ -34,6 +35,9 @@ public class PluginInstaller {
         this.downloadDir = downloadDir;
         this.registry = registry;
     }
+
+    public void setVerifySha(boolean verifySha) { this.verifySha = verifySha; }
+    public boolean isVerifySha() { return verifySha; }
 
     public void install(Repository repo, PluginManifest manifest, PluginVersion version)
             throws IOException, NoSuchAlgorithmException {
@@ -46,7 +50,7 @@ public class PluginInstaller {
         Path tmp = downloadDir.resolve(manifest.getId() + "-" + version.getVersion() + ".zip");
         http.downloadTo(artifactUrl, tmp);
 
-        if (!version.getSha256().isEmpty()) {
+        if (verifySha && !version.getSha256().isEmpty()) {
             String actual = sha256(tmp);
             if (!actual.equalsIgnoreCase(version.getSha256())) {
                 Files.deleteIfExists(tmp);

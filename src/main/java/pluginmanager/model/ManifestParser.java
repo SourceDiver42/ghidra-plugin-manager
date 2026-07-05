@@ -60,6 +60,11 @@ public final class ManifestParser {
         }
         PluginManifest m = new PluginManifest(id, name, description, author, homepage, license, versions);
         m.setBaseUrl(baseUrl);
+        String readme = getString(o, "readme_url", "");
+        if (!readme.isEmpty() && !baseUrl.isEmpty()) {
+            readme = pluginmanager.repo.Repository.resolve(baseUrl, readme);
+        }
+        m.setReadmeUrl(readme);
         return m;
     }
 
