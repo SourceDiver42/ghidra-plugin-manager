@@ -23,6 +23,9 @@ public class PluginDetailsPane extends JPanel {
     private final HttpFetcher http = new HttpFetcher(5000, 15000);
     private final JEditorPane html = new JEditorPane("text/html", "");
 
+    private String metadataHtml = "";
+    private long selectionToken;
+
     public PluginDetailsPane() {
         super(new BorderLayout());
         html.setEditable(false);
@@ -37,15 +40,16 @@ public class PluginDetailsPane extends JPanel {
     }
 
     public void showNone() {
-        html.setText("<html><body style='font-family:sans-serif; padding:8px;'>"
-            + "<i>Select a plugin to see details.</i></body></html>");
-        html.setCaretPosition(0);
+        selectionToken++;
+        metadataHtml = "";
+        render("<i>Select a plugin to see details.</i>");
     }
 
     public void show(PluginRow row) {
+        long token = ++selectionToken;
         PluginManifest m = row.getManifest();
         PluginVersion v = row.getBest();
-        StringBuilder sb = new StringBuilder("<html><body style='font-family:sans-serif; padding:8px;'>");
+        StringBuilder sb = new StringBuilder();
         sb.append("<h2>").append(escape(m.getName())).append("</h2>");
         sb.append("<p><code>").append(escape(m.getId())).append("</code></p>");
         if (!m.getDescription().isEmpty()) {
@@ -67,32 +71,34 @@ public class PluginDetailsPane extends JPanel {
             row2(sb, "Available", "<i>no compatible version</i>");
         }
         sb.append("</table>");
-        sb.append("<p><i>Loading readme…</i></p>");
-        sb.append("</body></html>");
-        html.setText(sb.toString());
-        html.setCaretPosition(0);
+        metadataHtml = sb.toString();
 
-        if (!m.getReadmeUrl().isEmpty()) {
-            String url = m.getReadmeUrl();
-            CompletableFuture.supplyAsync(() -> {
-                try {
-                    HttpFetcher.Result r = http.fetch(url, null, null);
-                    return r.body == null ? "" : HttpFetcher.utf8(r.body);
-                } catch (IOException e) {
-                    return "";
-                }
-            }).thenAccept(text -> SwingUtilities.invokeLater(() -> appendReadme(text)));
-        } else {
-            SwingUtilities.invokeLater(() -> appendReadme(""));
+        String readmeUrl = m.getReadmeUrl();
+        if (readmeUrl.isEmpty()) {
+            render(metadataHtml + "<p><i>No readme provided.</i></p>");
+            return;
         }
+
+        render(metadataHtml + "<p><i>Loading readme…</i></p>");
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                HttpFetcher.Result r = http.fetch(readmeUrl, null, null);
+                return r.body == null ? "" : HttpFetcher.utf8(r.body);
+            } catch (IOException e) {
+                return "";
+            }
+        }).thenAccept(text -> SwingUtilities.invokeLater(() -> {
+            if (token != selectionToken) return;   // superseded by a newer selection
+            String readmeBlock = text.isEmpty()
+                ? "<p><i>Readme unavailable.</i></p>"
+                : "<hr><pre style='white-space:pre-wrap;'>" + escape(text) + "</pre>";
+            render(metadataHtml + readmeBlock);
+        }));
     }
 
-    private void appendReadme(String text) {
-        String body = html.getText().replace("<p><i>Loading readme…</i></p>",
-            text.isEmpty()
-                ? "<p><i>No readme provided.</i></p>"
-                : "<hr><pre style='white-space:pre-wrap;'>" + escape(text) + "</pre>");
-        html.setText(body);
+    private void render(String body) {
+        html.setText("<html><body style='font-family:sans-serif; padding:8px;'>"
+            + body + "</body></html>");
         html.setCaretPosition(0);
     }
 
