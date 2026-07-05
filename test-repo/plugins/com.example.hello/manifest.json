@@ -1,0 +1,30 @@
+{
+  "id": "com.example.hello",
+  "name": "Hello Example",
+  "description": "A tiny fake plugin used for testing the plugin manager.",
+  "author": "test",
+  "homepage": "https://example.org",
+  "license": "MIT",
+  "versions": [
+    {
+      "version": "1.1.0",
+      "ghidra": ">=10.0,<20.0",
+      "java": ">=17",
+      "artifact": "1.1.0/hello.zip",
+      "sha256": "1a99e0bdf2988cd6f1f1c089912eed14fdc68868718071ab5a469c3428211a3b",
+      "size": 186,
+      "released": "2026-07-05",
+      "channel": "stable"
+    },
+    {
+      "version": "1.0.0",
+      "ghidra": ">=10.0,<20.0",
+      "java": ">=17",
+      "artifact": "1.0.0/hello.zip",
+      "sha256": "1a93985da274d334c205b476b2e035115146605ea07b3a89faa1f2653a3f36d2",
+      "size": 186,
+      "released": "2026-01-01",
+      "channel": "stable"
+    }
+  ]
+}

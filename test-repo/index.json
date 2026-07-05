@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "local-test",
+  "updated": "2026-07-05T00:00:00Z",
+  "plugins": [
+    {
+      "id": "com.example.hello",
+      "latest": "1.1.0",
+      "path": "plugins/com.example.hello/manifest.json"
+    }
+  ]
+}
