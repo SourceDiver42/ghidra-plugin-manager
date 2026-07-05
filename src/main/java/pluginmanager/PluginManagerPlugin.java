@@ -6,6 +6,7 @@ import docking.action.DockingAction;
 import docking.action.MenuData;
 import ghidra.app.plugin.PluginCategoryNames;
 import ghidra.framework.Application;
+import ghidra.framework.main.ApplicationLevelPlugin;
 import ghidra.framework.plugintool.Plugin;
 import ghidra.framework.plugintool.PluginInfo;
 import ghidra.framework.plugintool.PluginTool;
@@ -17,11 +18,11 @@ import pluginmanager.ui.PluginRow;
 @PluginInfo(
     status = PluginStatus.STABLE,
     packageName = "PluginManager",
-    category = PluginCategoryNames.COMMON,
+    category = PluginCategoryNames.FRAMEWORK,
     shortDescription = "Manage third-party plugins",
     description = "Discover, install, and update Ghidra plugins from configured repositories."
 )
-public class PluginManagerPlugin extends Plugin {
+public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugin {
 
     private PluginManagerService service;
     private PluginManagerProvider provider;
