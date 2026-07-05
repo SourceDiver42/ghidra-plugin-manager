@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -13,8 +14,12 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.JToolBar;
 import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.TableRowSorter;
 
 import docking.ComponentProvider;
 import ghidra.framework.plugintool.PluginTool;
@@ -34,6 +39,8 @@ public class PluginManagerProvider extends ComponentProvider {
     private final JTable table = new JTable(model);
     private final JTextField status = new JTextField(" ");
     private final PluginDetailsPane details = new PluginDetailsPane();
+    private final JTextField filter = new JTextField();
+    private final TableRowSorter<PluginTableModel> sorter = new TableRowSorter<>(model);
     private Consumer<PluginRow> installHandler = r -> {};
     private Consumer<PluginRow> uninstallHandler = r -> {};
     private Runnable addRepoHandler = () -> {};
@@ -68,6 +75,13 @@ public class PluginManagerProvider extends ComponentProvider {
     private void buildUi() {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        table.setRowSorter(sorter);
+
+        filter.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e)  { applyFilter(); }
+            @Override public void removeUpdate(DocumentEvent e)  { applyFilter(); }
+            @Override public void changedUpdate(DocumentEvent e) { applyFilter(); }
+        });
 
         JToolBar toolbar = new JToolBar();
         toolbar.setFloatable(false);
@@ -94,14 +108,31 @@ public class PluginManagerProvider extends ComponentProvider {
         status.setEditable(false);
         status.setBorder(new EmptyBorder(2, 6, 2, 6));
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
-            new JScrollPane(table), details);
+        JPanel filterRow = new JPanel(new BorderLayout(4, 0));
+        filterRow.setBorder(new EmptyBorder(2, 6, 2, 6));
+        filterRow.add(new JLabel("Filter:"), BorderLayout.WEST);
+        filterRow.add(filter, BorderLayout.CENTER);
+
+        JPanel tableSide = new JPanel(new BorderLayout());
+        tableSide.add(filterRow, BorderLayout.NORTH);
+        tableSide.add(new JScrollPane(table), BorderLayout.CENTER);
+
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tableSide, details);
         split.setResizeWeight(0.55);
         split.setContinuousLayout(true);
 
         root.add(toolbar, BorderLayout.NORTH);
         root.add(split, BorderLayout.CENTER);
         root.add(status, BorderLayout.SOUTH);
+    }
+
+    private void applyFilter() {
+        String q = filter.getText().trim();
+        if (q.isEmpty()) {
+            sorter.setRowFilter(null);
+        } else {
+            sorter.setRowFilter(RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(q)));
+        }
     }
 
     private void showDetailsForSelection() {
