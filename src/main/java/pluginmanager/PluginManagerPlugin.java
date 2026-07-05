@@ -37,6 +37,7 @@ public class PluginManagerPlugin extends ProgramPlugin {
             service = new PluginManagerService(Application.getApplicationVersion());
             provider = new PluginManagerProvider(tool, getName(), service);
             provider.setInstallHandler(this::installFromUi);
+            provider.setUninstallHandler(this::uninstallFromUi);
             tool.addComponentProvider(provider, false);
             registerOpenAction();
 
@@ -73,6 +74,22 @@ public class PluginManagerPlugin extends ProgramPlugin {
             } catch (Exception e) {
                 Msg.error(this, "install failed", e);
                 provider.setStatus("Install failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private void uninstallFromUi(PluginRow row) {
+        String id = row.getManifest().getId();
+        provider.setStatus("Uninstalling " + id + "…");
+        CompletableFuture.runAsync(() -> {
+            try {
+                var result = service.getInstaller().uninstall(id);
+                provider.setStatus("Uninstalled " + id + " ("
+                    + result.removed.size() + " path(s) removed). Restart Ghidra.");
+                provider.refreshAsync();
+            } catch (Exception e) {
+                Msg.error(this, "uninstall failed", e);
+                provider.setStatus("Uninstall failed: " + e.getMessage());
             }
         });
     }

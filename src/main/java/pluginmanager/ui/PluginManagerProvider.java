@@ -32,6 +32,7 @@ public class PluginManagerProvider extends ComponentProvider {
     private final JTable table = new JTable(model);
     private final JLabel status = new JLabel(" ");
     private Consumer<PluginRow> installHandler = r -> {};
+    private Consumer<PluginRow> uninstallHandler = r -> {};
 
     public PluginManagerProvider(PluginTool tool, String owner, PluginManagerService service) {
         super(tool, "Plugin Manager", owner);
@@ -45,6 +46,10 @@ public class PluginManagerProvider extends ComponentProvider {
         this.installHandler = handler;
     }
 
+    public void setUninstallHandler(Consumer<PluginRow> handler) {
+        this.uninstallHandler = handler;
+    }
+
     public void setStatus(String text) {
         SwingUtilities.invokeLater(() -> status.setText(text));
     }
@@ -56,10 +61,13 @@ public class PluginManagerProvider extends ComponentProvider {
         JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton refresh = new JButton("Refresh");
         JButton install = new JButton("Install / Update");
+        JButton uninstall = new JButton("Uninstall");
         refresh.addActionListener(e -> refreshAsync());
         install.addActionListener(e -> installSelected());
+        uninstall.addActionListener(e -> uninstallSelected());
         toolbar.add(refresh);
         toolbar.add(install);
+        toolbar.add(uninstall);
 
         root.add(toolbar, BorderLayout.NORTH);
         root.add(new JScrollPane(table), BorderLayout.CENTER);
@@ -96,5 +104,16 @@ public class PluginManagerProvider extends ComponentProvider {
             return;
         }
         installHandler.accept(row);
+    }
+
+    private void uninstallSelected() {
+        int idx = table.getSelectedRow();
+        if (idx < 0) return;
+        PluginRow row = model.getRow(table.convertRowIndexToModel(idx));
+        if (row.getInstalledVersion() == null) {
+            status.setText("Not installed");
+            return;
+        }
+        uninstallHandler.accept(row);
     }
 }
