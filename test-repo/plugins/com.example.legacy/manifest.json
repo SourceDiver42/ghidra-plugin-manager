@@ -1,0 +1,19 @@
+{
+  "id": "com.example.legacy",
+  "name": "Legacy Example",
+  "description": "Fixture that only supports old Ghidra versions, useful for checking that incompatible plugins are surfaced as such.",
+  "author": "test",
+  "license": "MIT",
+  "versions": [
+    {
+      "version": "0.9.0",
+      "ghidra": ">=10.0,<11.0",
+      "java": ">=17",
+      "artifact": "0.9.0/legacy.zip",
+      "sha256": "864dab6f506047e3ed185c2b27b97fca2d6ec1afbacb4e49a02e32b6b8b48a35",
+      "size": 179,
+      "released": "2024-01-01",
+      "channel": "stable"
+    }
+  ]
+}

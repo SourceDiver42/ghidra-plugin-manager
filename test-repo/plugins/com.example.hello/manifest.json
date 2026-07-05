@@ -8,6 +8,26 @@
   "readme_url": "README.txt",
   "versions": [
     {
+      "version": "3.0.0",
+      "ghidra": ">=13.0,<14.0",
+      "java": ">=17",
+      "artifact": "3.0.0/hello.zip",
+      "sha256": "3854e79f097984187951bb4c9ab775361007149c12740511dbef380737f53dd7",
+      "size": 178,
+      "released": "2026-11-01",
+      "channel": "stable"
+    },
+    {
+      "version": "2.0.0",
+      "ghidra": ">=12.0,<13.0",
+      "java": ">=17",
+      "artifact": "2.0.0/hello.zip",
+      "sha256": "9da336fdff340269ea598c0329270736eadfec2f8d44dd401e104b355a2d7238",
+      "size": 178,
+      "released": "2026-09-01",
+      "channel": "stable"
+    },
+    {
       "version": "1.1.0",
       "ghidra": ">=10.0,<20.0",
       "java": ">=17",
