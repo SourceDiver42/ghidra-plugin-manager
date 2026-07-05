@@ -38,4 +38,35 @@ available in both the project window and inside CodeBrowser.
 ## Configuration
 
 Repositories are listed in `~/.ghidra/plugin-manager/sources.list`.
-See `docs/sources.list.example` for the format.
+See `docs/sources.list.example` for the format, or use the
+`Repositories...` button in the plugin window to manage them from
+the UI.
+
+## Publishing plugins
+
+Two ways to publish a plugin so the manager can find it:
+
+- `docs/publishing-static-repo.md` for a plain HTTP host
+  (GitHub Pages, S3, nginx, whatever).
+- `docs/publishing-github-repo.md` for going through GitHub
+  Releases with a sidecar manifest.
+
+## Testing locally
+
+`test-repo/` contains a small fixture repository you can serve with
+`python3 -m http.server`. See `test-repo/README.md` for the walkthrough.
+
+## Limitations to be aware of
+
+- GitHub Releases discovery uses the unauthenticated API, which is
+  capped at 60 requests per hour per IP. Fine for personal use with a
+  handful of repos, but a token option is on the list.
+- There is no signing yet. The trust boundary is whichever URL you add
+  to your sources list. Prefer HTTPS from origins you already trust.
+- Cross-plugin dependency resolution is not implemented. Plugins with
+  runtime dependencies on other plugins will not have those installed
+  automatically.
+
+## License
+
+MIT. See `LICENSE`.

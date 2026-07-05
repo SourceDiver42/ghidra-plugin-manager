@@ -2,14 +2,14 @@ package pluginmanager.net;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Small HTTP GET with ETag-based conditional fetches. No third-party deps --
- * Ghidra ships with a bundled HTTP stack we could swap in later.
+ * Small HTTP GET with ETag-based conditional fetches. No third-party deps,
+ * just what the JDK ships.
  */
 public final class HttpFetcher {
 
@@ -35,7 +35,7 @@ public final class HttpFetcher {
     }
 
     public Result fetch(String url, String priorEtag, String priorLastModified) throws IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
         conn.setConnectTimeout(connectTimeoutMs);
         conn.setReadTimeout(readTimeoutMs);
         conn.setInstanceFollowRedirects(true);
@@ -64,7 +64,7 @@ public final class HttpFetcher {
     }
 
     public void downloadTo(String url, Path dest) throws IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
         conn.setConnectTimeout(connectTimeoutMs);
         conn.setReadTimeout(readTimeoutMs);
         conn.setInstanceFollowRedirects(true);
