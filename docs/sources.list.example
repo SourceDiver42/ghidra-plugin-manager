@@ -1,0 +1,8 @@
+# Ghidra Plugin Manager -- repository list.
+# Copy to ~/.ghidra/plugin-manager/sources.list and edit.
+#
+# One repository per line, key=value pairs separated by whitespace.
+# Keys: name, url, type (static|github), enabled (true|false).
+
+name=official url=https://ghidra-plugins.example.org/index.json type=static enabled=true
+# name=my-org url=https://plugins.mycorp.internal/index.json type=static
