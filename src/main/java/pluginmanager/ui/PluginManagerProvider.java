@@ -1,0 +1,100 @@
+package pluginmanager.ui;
+
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+
+import docking.ComponentProvider;
+import ghidra.framework.plugintool.PluginTool;
+import ghidra.util.Msg;
+import pluginmanager.PluginManagerService;
+
+/**
+ * Docking window that lists plugins discovered across all configured repos
+ * and lets the user install or update them.
+ */
+public class PluginManagerProvider extends ComponentProvider {
+
+    private final PluginManagerService service;
+    private final PluginRowBuilder rowBuilder;
+    private final PluginTableModel model = new PluginTableModel();
+    private final JPanel root = new JPanel(new BorderLayout());
+    private final JTable table = new JTable(model);
+    private final JLabel status = new JLabel(" ");
+    private Consumer<PluginRow> installHandler = r -> {};
+
+    public PluginManagerProvider(PluginTool tool, String owner, PluginManagerService service) {
+        super(tool, "Plugin Manager", owner);
+        this.service = service;
+        this.rowBuilder = new PluginRowBuilder(service);
+        buildUi();
+        setDefaultWindowPosition(docking.WindowPosition.WINDOW);
+    }
+
+    public void setInstallHandler(Consumer<PluginRow> handler) {
+        this.installHandler = handler;
+    }
+
+    public void setStatus(String text) {
+        SwingUtilities.invokeLater(() -> status.setText(text));
+    }
+
+    private void buildUi() {
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton refresh = new JButton("Refresh");
+        JButton install = new JButton("Install / Update");
+        refresh.addActionListener(e -> refreshAsync());
+        install.addActionListener(e -> installSelected());
+        toolbar.add(refresh);
+        toolbar.add(install);
+
+        root.add(toolbar, BorderLayout.NORTH);
+        root.add(new JScrollPane(table), BorderLayout.CENTER);
+        root.add(status, BorderLayout.SOUTH);
+    }
+
+    @Override
+    public JComponent getComponent() {
+        return root;
+    }
+
+    public void refreshAsync() {
+        status.setText("Refreshing…");
+        CompletableFuture.supplyAsync(rowBuilder::build).whenComplete((rows, err) -> {
+            SwingUtilities.invokeLater(() -> {
+                if (err != null) {
+                    status.setText("Refresh failed: " + err.getMessage());
+                    Msg.error(this, "refresh failed", err);
+                    return;
+                }
+                model.setRows(rows);
+                status.setText(rows.size() + " plugin(s) across "
+                    + service.getRepositories().size() + " repo(s)");
+            });
+        });
+    }
+
+    private void installSelected() {
+        int idx = table.getSelectedRow();
+        if (idx < 0) return;
+        PluginRow row = model.getRow(table.convertRowIndexToModel(idx));
+        if (row.getBest() == null) {
+            status.setText("No compatible version to install");
+            return;
+        }
+        installHandler.accept(row);
+    }
+}
