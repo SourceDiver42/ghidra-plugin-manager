@@ -6,3 +6,8 @@
 
 name=official url=https://ghidra-plugins.example.org/index.json type=static enabled=true
 # name=my-org url=https://plugins.mycorp.internal/index.json type=static
+
+# GitHub-releases-backed repo. The client walks the repo's releases and
+# looks for a `ghidra-manifest.json` (or `ghidra-manifest-<plugin-id>.json`
+# for multi-plugin repos) sidecar asset.
+# name=someones-plugin url=https://github.com/someone/ghidra-plugin type=github
