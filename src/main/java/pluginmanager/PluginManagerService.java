@@ -15,6 +15,7 @@ import pluginmanager.install.PluginInstaller;
 import pluginmanager.model.PluginVersion;
 import pluginmanager.net.HttpFetcher;
 import pluginmanager.repo.Repository;
+import pluginmanager.repo.RepositoryFactory;
 import pluginmanager.state.InstalledRegistry;
 import pluginmanager.update.UpdateChecker;
 import pluginmanager.version.CompatibilityResolver;
@@ -59,7 +60,7 @@ public class PluginManagerService {
         repositories.clear();
         for (RepositorySource src : sources.getEnabled()) {
             var cache = PluginManagerPaths.cacheDir().resolve(src.getName());
-            repositories.add(new Repository(src, cache, http));
+            repositories.add(RepositoryFactory.create(src, cache, http));
         }
         rebuildChecker();
     }
