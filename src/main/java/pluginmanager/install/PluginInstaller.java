@@ -42,7 +42,7 @@ public class PluginInstaller {
                 + (version.getYankedReason().isEmpty() ? "" : ": " + version.getYankedReason()));
         }
 
-        String artifactUrl = Repository.resolve(repo.getSource().getUrl(), version.getArtifact());
+        String artifactUrl = Repository.resolve(manifest.getBaseUrl(), version.getArtifact());
         Path tmp = downloadDir.resolve(manifest.getId() + "-" + version.getVersion() + ".zip");
         http.downloadTo(artifactUrl, tmp);
 

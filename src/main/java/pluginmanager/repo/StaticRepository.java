@@ -48,6 +48,6 @@ public class StaticRepository implements Repository {
         byte[] body = r.body;
         if (body == null) body = cache.readBody();
         else              cache.store(body, r.etag, r.lastModified);
-        return ManifestParser.parseManifest(HttpFetcher.utf8(body));
+        return ManifestParser.parseManifest(HttpFetcher.utf8(body), url);
     }
 }

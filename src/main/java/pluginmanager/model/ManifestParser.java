@@ -33,6 +33,15 @@ public final class ManifestParser {
     }
 
     public static PluginManifest parseManifest(String json) {
+        return parseManifest(json, "");
+    }
+
+    /**
+     * Parse a manifest and resolve every relative {@code artifact} URL against
+     * {@code baseUrl} (typically the manifest's own URL) so downstream code
+     * only ever deals with absolute artifact locations.
+     */
+    public static PluginManifest parseManifest(String json, String baseUrl) {
         JsonObject o = JsonParser.parseString(json).getAsJsonObject();
         String id = getString(o, "id", null);
         String name = getString(o, "name", id);
@@ -44,16 +53,17 @@ public final class ManifestParser {
         List<PluginVersion> versions = new ArrayList<>();
         if (o.has("versions")) {
             for (JsonElement el : o.getAsJsonArray("versions")) {
-                versions.add(parseVersion(el.getAsJsonObject()));
+                versions.add(parseVersion(el.getAsJsonObject(), baseUrl));
             }
         } else if (o.has("version")) {
-            // sidecar shape (single version at the root)
-            versions.add(parseVersion(o));
+            versions.add(parseVersion(o, baseUrl));
         }
-        return new PluginManifest(id, name, description, author, homepage, license, versions);
+        PluginManifest m = new PluginManifest(id, name, description, author, homepage, license, versions);
+        m.setBaseUrl(baseUrl);
+        return m;
     }
 
-    private static PluginVersion parseVersion(JsonObject o) {
+    private static PluginVersion parseVersion(JsonObject o, String baseUrl) {
         List<PluginVersion.Dependency> deps = new ArrayList<>();
         if (o.has("dependencies")) {
             for (JsonElement el : o.getAsJsonArray("dependencies")) {
@@ -69,11 +79,15 @@ public final class ManifestParser {
         } catch (IllegalArgumentException e) {
             channel = PluginVersion.Channel.STABLE;
         }
+        String artifact = getString(o, "artifact", null);
+        if (artifact != null && !baseUrl.isEmpty()) {
+            artifact = pluginmanager.repo.Repository.resolve(baseUrl, artifact);
+        }
         return new PluginVersion(
             getString(o, "version", null),
             getString(o, "ghidra", ""),
             getString(o, "java", ""),
-            getString(o, "artifact", null),
+            artifact,
             getString(o, "sha256", ""),
             getLong(o, "size", 0),
             getString(o, "released", ""),

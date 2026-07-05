@@ -74,7 +74,7 @@ public class GithubRepository implements Repository {
                 try {
                     byte[] body = downloadSidecar(rel.tag, a);
                     JsonObject o = JsonParser.parseString(HttpFetcher.utf8(body)).getAsJsonObject();
-                    PluginManifest slice = ManifestParser.parseManifest(HttpFetcher.utf8(body));
+                    PluginManifest slice = ManifestParser.parseManifest(HttpFetcher.utf8(body), a.downloadUrl);
                     if (slice.getVersions().isEmpty()) continue;
 
                     String id = slice.getId();
