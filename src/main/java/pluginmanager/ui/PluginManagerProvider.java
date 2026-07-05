@@ -43,7 +43,6 @@ public class PluginManagerProvider extends ComponentProvider {
     private final TableRowSorter<PluginTableModel> sorter = new TableRowSorter<>(model);
     private Consumer<PluginRow> installHandler = r -> {};
     private Consumer<PluginRow> uninstallHandler = r -> {};
-    private Runnable addRepoHandler = () -> {};
     private Runnable manageReposHandler = () -> {};
 
     private JButton installButton;
@@ -70,10 +69,6 @@ public class PluginManagerProvider extends ComponentProvider {
         this.uninstallHandler = handler;
     }
 
-    public void setAddRepoHandler(Runnable handler) {
-        this.addRepoHandler = handler;
-    }
-
     public void setManageReposHandler(Runnable handler) {
         this.manageReposHandler = handler;
     }
@@ -98,19 +93,16 @@ public class PluginManagerProvider extends ComponentProvider {
         JButton refresh = new JButton("Refresh");
         installButton = new JButton("Install / Update");
         uninstallButton = new JButton("Uninstall");
-        JButton addRepo = new JButton("Add Repository…");
-        JButton manageRepos = new JButton("Manage Repositories…");
+        JButton manageRepos = new JButton("Repositories…");
         refresh.addActionListener(e -> refreshAsync());
         installButton.addActionListener(e -> installSelected());
         uninstallButton.addActionListener(e -> uninstallSelected());
-        addRepo.addActionListener(e -> addRepoHandler.run());
         manageRepos.addActionListener(e -> manageReposHandler.run());
         installButton.setEnabled(false);
         uninstallButton.setEnabled(false);
         toolbar.add(refresh);
         toolbar.add(installButton);
         toolbar.add(uninstallButton);
-        toolbar.add(addRepo);
         toolbar.add(manageRepos);
 
         table.getSelectionModel().addListSelectionListener(e -> {

@@ -19,7 +19,6 @@ import ghidra.framework.plugintool.util.PluginStatus;
 import ghidra.util.HelpLocation;
 import ghidra.util.Msg;
 import pluginmanager.config.SourcesWriter;
-import pluginmanager.ui.AddRepositoryDialog;
 import pluginmanager.ui.ManageRepositoriesDialog;
 import pluginmanager.ui.PluginManagerProvider;
 import pluginmanager.ui.PluginRow;
@@ -53,7 +52,6 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
             provider = new PluginManagerProvider(tool, getName(), service);
             provider.setInstallHandler(this::installFromUi);
             provider.setUninstallHandler(this::uninstallFromUi);
-            provider.setAddRepoHandler(this::showAddRepoDialog);
             provider.setManageReposHandler(this::showManageReposDialog);
             tool.addComponentProvider(provider, false);
             registerOpenAction();
@@ -121,22 +119,6 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
         } catch (Exception e) {
             Msg.error(this, "manage repositories failed", e);
             provider.setStatus("Manage repositories failed: " + e.getMessage());
-        }
-    }
-
-    private void showAddRepoDialog() {
-        AddRepositoryDialog dlg = new AddRepositoryDialog();
-        DockingWindowManager.showDialog(dlg);
-        var repo = dlg.getResult();
-        if (repo == null) return;
-        try {
-            SourcesWriter.append(PluginManagerPaths.sourcesFile(), repo);
-            service.reloadSources();
-            provider.setStatus("Added repository " + repo.getName());
-            provider.refreshAsync();
-        } catch (Exception e) {
-            Msg.error(this, "add repository failed", e);
-            provider.setStatus("Add repository failed: " + e.getMessage());
         }
     }
 

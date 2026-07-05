@@ -12,6 +12,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 
 import docking.DialogComponentProvider;
+import docking.DockingWindowManager;
 import pluginmanager.config.RepositorySource;
 
 /**
@@ -33,6 +34,14 @@ public class ManageRepositoriesDialog extends DialogComponentProvider {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getColumnModel().getColumn(3).setMaxWidth(60);
 
+        JButton add = new JButton("Add…");
+        add.addActionListener(e -> {
+            AddRepositoryDialog dlg = new AddRepositoryDialog();
+            DockingWindowManager.showDialog(dlg);
+            RepositorySource created = dlg.getResult();
+            if (created != null) tableModel.add(created);
+        });
+
         JButton remove = new JButton("Remove");
         remove.addActionListener(e -> {
             int r = table.getSelectedRow();
@@ -43,6 +52,7 @@ public class ManageRepositoriesDialog extends DialogComponentProvider {
         JPanel content = new JPanel(new BorderLayout(6, 6));
         content.add(new JScrollPane(table), BorderLayout.CENTER);
         JPanel side = new JPanel();
+        side.add(add);
         side.add(remove);
         content.add(side, BorderLayout.SOUTH);
 
@@ -65,6 +75,12 @@ public class ManageRepositoriesDialog extends DialogComponentProvider {
         private final List<RepositorySource> repos;
 
         Model(List<RepositorySource> repos) { this.repos = repos; }
+
+        void add(RepositorySource r) {
+            repos.add(r);
+            int idx = repos.size() - 1;
+            fireTableRowsInserted(idx, idx);
+        }
 
         void remove(int idx) {
             repos.remove(idx);
