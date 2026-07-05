@@ -1,14 +1,13 @@
 package pluginmanager;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 import pluginmanager.config.RepositorySource;
 import pluginmanager.config.SourcesConfig;
@@ -21,51 +20,74 @@ import pluginmanager.update.UpdateChecker;
 import pluginmanager.version.CompatibilityResolver;
 
 /**
- * Composition root -- the plugin instantiates this once and hands it to UI
- * components.
+ * Composition root. Repository list and channel selection are mutable so the
+ * UI can add repos or flip channels without a Ghidra restart.
  */
 public class PluginManagerService {
 
-    private final List<Repository> repositories;
+    private final String ghidraVersion;
+    private final HttpFetcher http;
     private final InstalledRegistry installed;
-    private final CompatibilityResolver resolver;
-    private final UpdateChecker updateChecker;
     private final PluginInstaller installer;
+    private final List<Repository> repositories = new ArrayList<>();
+
+    private CompatibilityResolver resolver;
+    private UpdateChecker updateChecker;
+    private boolean allowBeta;
 
     public PluginManagerService(String ghidraVersion) throws IOException {
-        SourcesConfig sources = SourcesConfig.load(PluginManagerPaths.sourcesFile());
-        HttpFetcher http = new HttpFetcher(5000, 15000);
-
-        this.repositories = new ArrayList<>();
-        for (RepositorySource src : sources.getEnabled()) {
-            var cache = PluginManagerPaths.cacheDir().resolve(src.getName());
-            repositories.add(new Repository(src, cache, http));
-        }
+        this.ghidraVersion = ghidraVersion;
+        this.http = new HttpFetcher(5000, 15000);
 
         this.installed = new InstalledRegistry(PluginManagerPaths.installedFile());
         this.installed.load();
-
-        Set<PluginVersion.Channel> channels = EnumSet.of(PluginVersion.Channel.STABLE);
-        this.resolver = new CompatibilityResolver(ghidraVersion, channels);
-        this.updateChecker = new UpdateChecker(repositories, installed, resolver);
 
         Path extensionsDir = Paths.get(System.getProperty("user.home"),
             ".ghidra", "extensions");
         Path downloads = PluginManagerPaths.root().resolve("downloads");
         this.installer = new PluginInstaller(http, extensionsDir, downloads, installed);
+
+        reloadSources();
     }
 
-    public PluginInstaller getInstaller() { return installer; }
+    /**
+     * Re-reads sources.list from disk and rebuilds the repository list plus
+     * the update checker.
+     */
+    public synchronized void reloadSources() throws IOException {
+        SourcesConfig sources = SourcesConfig.load(PluginManagerPaths.sourcesFile());
+        repositories.clear();
+        for (RepositorySource src : sources.getEnabled()) {
+            var cache = PluginManagerPaths.cacheDir().resolve(src.getName());
+            repositories.add(new Repository(src, cache, http));
+        }
+        rebuildChecker();
+    }
+
+    public synchronized void setAllowBeta(boolean allowBeta) {
+        this.allowBeta = allowBeta;
+        rebuildChecker();
+    }
+
+    private void rebuildChecker() {
+        Set<PluginVersion.Channel> channels = allowBeta
+            ? EnumSet.of(PluginVersion.Channel.STABLE, PluginVersion.Channel.BETA)
+            : EnumSet.of(PluginVersion.Channel.STABLE);
+        if (updateChecker != null) updateChecker.shutdown();
+        this.resolver = new CompatibilityResolver(ghidraVersion, channels);
+        this.updateChecker = new UpdateChecker(repositories, installed, resolver);
+    }
 
     public CompletableFuture<List<UpdateChecker.AvailableUpdate>> checkForUpdates() {
         return updateChecker.checkAsync();
     }
 
+    public PluginInstaller getInstaller()   { return installer; }
     public InstalledRegistry getInstalled() { return installed; }
     public List<Repository> getRepositories() { return repositories; }
     public CompatibilityResolver getResolver() { return resolver; }
 
     public void dispose() {
-        updateChecker.shutdown();
+        if (updateChecker != null) updateChecker.shutdown();
     }
 }

@@ -2,16 +2,22 @@ package pluginmanager;
 
 import java.util.concurrent.CompletableFuture;
 
+import docking.DockingWindowManager;
 import docking.action.DockingAction;
 import docking.action.MenuData;
 import ghidra.app.plugin.PluginCategoryNames;
 import ghidra.framework.Application;
 import ghidra.framework.main.ApplicationLevelPlugin;
+import ghidra.framework.options.OptionsChangeListener;
+import ghidra.framework.options.ToolOptions;
 import ghidra.framework.plugintool.Plugin;
 import ghidra.framework.plugintool.PluginInfo;
 import ghidra.framework.plugintool.PluginTool;
 import ghidra.framework.plugintool.util.PluginStatus;
+import ghidra.util.HelpLocation;
 import ghidra.util.Msg;
+import pluginmanager.config.SourcesWriter;
+import pluginmanager.ui.AddRepositoryDialog;
 import pluginmanager.ui.PluginManagerProvider;
 import pluginmanager.ui.PluginRow;
 
@@ -23,6 +29,10 @@ import pluginmanager.ui.PluginRow;
     description = "Discover, install, and update Ghidra plugins from configured repositories."
 )
 public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugin {
+
+    private static final String OPTIONS_NAME = "Plugin Manager";
+    private static final String OPT_ALLOW_BETA = "Include beta channel";
+    private static final String OPT_SOURCES_FILE = "Sources file (read-only)";
 
     private PluginManagerService service;
     private PluginManagerProvider provider;
@@ -39,8 +49,10 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
             provider = new PluginManagerProvider(tool, getName(), service);
             provider.setInstallHandler(this::installFromUi);
             provider.setUninstallHandler(this::uninstallFromUi);
+            provider.setAddRepoHandler(this::showAddRepoDialog);
             tool.addComponentProvider(provider, false);
             registerOpenAction();
+            registerToolOptions();
 
             service.checkForUpdates().thenAccept(updates -> {
                 if (!updates.isEmpty()) {
@@ -62,6 +74,42 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
         };
         open.setMenuBarData(new MenuData(new String[] { "File", "Plugin Manager…" }));
         tool.addAction(open);
+    }
+
+    private void registerToolOptions() {
+        ToolOptions opts = tool.getOptions(OPTIONS_NAME);
+        HelpLocation help = new HelpLocation(getName(), "Options");
+        opts.registerOption(OPT_ALLOW_BETA, false, help,
+            "Also consider beta-channel plugin versions when resolving updates.");
+        opts.registerOption(OPT_SOURCES_FILE,
+            PluginManagerPaths.sourcesFile().toString(), help,
+            "Path to the repository list. Edit this file directly to add or remove repos, "
+                + "or use the Add Repository button in the plugin window.");
+
+        service.setAllowBeta(opts.getBoolean(OPT_ALLOW_BETA, false));
+
+        opts.addOptionsChangeListener((OptionsChangeListener) (options, name, oldV, newV) -> {
+            if (OPT_ALLOW_BETA.equals(name)) {
+                service.setAllowBeta(Boolean.TRUE.equals(newV));
+                provider.refreshAsync();
+            }
+        });
+    }
+
+    private void showAddRepoDialog() {
+        AddRepositoryDialog dlg = new AddRepositoryDialog();
+        DockingWindowManager.showDialog(dlg);
+        var repo = dlg.getResult();
+        if (repo == null) return;
+        try {
+            SourcesWriter.append(PluginManagerPaths.sourcesFile(), repo);
+            service.reloadSources();
+            provider.setStatus("Added repository " + repo.getName());
+            provider.refreshAsync();
+        } catch (Exception e) {
+            Msg.error(this, "add repository failed", e);
+            provider.setStatus("Add repository failed: " + e.getMessage());
+        }
     }
 
     private void installFromUi(PluginRow row) {

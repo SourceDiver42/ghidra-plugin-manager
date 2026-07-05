@@ -33,6 +33,7 @@ public class PluginManagerProvider extends ComponentProvider {
     private final JLabel status = new JLabel(" ");
     private Consumer<PluginRow> installHandler = r -> {};
     private Consumer<PluginRow> uninstallHandler = r -> {};
+    private Runnable addRepoHandler = () -> {};
 
     public PluginManagerProvider(PluginTool tool, String owner, PluginManagerService service) {
         super(tool, "Plugin Manager", owner);
@@ -50,6 +51,10 @@ public class PluginManagerProvider extends ComponentProvider {
         this.uninstallHandler = handler;
     }
 
+    public void setAddRepoHandler(Runnable handler) {
+        this.addRepoHandler = handler;
+    }
+
     public void setStatus(String text) {
         SwingUtilities.invokeLater(() -> status.setText(text));
     }
@@ -62,12 +67,15 @@ public class PluginManagerProvider extends ComponentProvider {
         JButton refresh = new JButton("Refresh");
         JButton install = new JButton("Install / Update");
         JButton uninstall = new JButton("Uninstall");
+        JButton addRepo = new JButton("Add Repository…");
         refresh.addActionListener(e -> refreshAsync());
         install.addActionListener(e -> installSelected());
         uninstall.addActionListener(e -> uninstallSelected());
+        addRepo.addActionListener(e -> addRepoHandler.run());
         toolbar.add(refresh);
         toolbar.add(install);
         toolbar.add(uninstall);
+        toolbar.add(addRepo);
 
         root.add(toolbar, BorderLayout.NORTH);
         root.add(new JScrollPane(table), BorderLayout.CENTER);
