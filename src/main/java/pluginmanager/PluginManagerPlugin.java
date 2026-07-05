@@ -2,9 +2,12 @@ package pluginmanager;
 
 import java.util.concurrent.CompletableFuture;
 
+import javax.swing.SwingUtilities;
+
 import docking.DockingWindowManager;
 import docking.action.DockingAction;
 import docking.action.MenuData;
+import docking.widgets.OptionDialog;
 import ghidra.app.plugin.PluginCategoryNames;
 import ghidra.framework.Application;
 import ghidra.framework.main.ApplicationLevelPlugin;
@@ -120,11 +123,24 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
                 service.getInstaller().install(row.getRepository(), row.getManifest(), row.getBest());
                 provider.setStatus("Installed. Restart Ghidra to activate.");
                 provider.refreshAsync();
+                SwingUtilities.invokeLater(() -> promptRestart(
+                    row.getManifest().getName() + " " + row.getBest().getVersion()
+                        + " was installed. Restart Ghidra to activate the extension.\n\n"
+                        + "Some plugins also need enabling via File > Configure after "
+                        + "restart."));
             } catch (Exception e) {
                 Msg.error(this, "install failed", e);
                 provider.setStatus("Install failed: " + e.getMessage());
             }
         });
+    }
+
+    private void promptRestart(String message) {
+        int choice = OptionDialog.showOptionDialog(null, "Restart Required",
+            message, "Restart Now", "Later", OptionDialog.INFORMATION_MESSAGE);
+        if (choice == OptionDialog.OPTION_ONE) {
+            ghidra.framework.main.AppInfo.getFrontEndTool().exit();
+        }
     }
 
     private void uninstallFromUi(PluginRow row) {
@@ -136,6 +152,8 @@ public class PluginManagerPlugin extends Plugin implements ApplicationLevelPlugi
                 provider.setStatus("Uninstalled " + id + " ("
                     + result.removed.size() + " path(s) removed). Restart Ghidra.");
                 provider.refreshAsync();
+                SwingUtilities.invokeLater(() -> promptRestart(
+                    id + " was uninstalled. Restart Ghidra to finish removing the extension."));
             } catch (Exception e) {
                 Msg.error(this, "uninstall failed", e);
                 provider.setStatus("Uninstall failed: " + e.getMessage());

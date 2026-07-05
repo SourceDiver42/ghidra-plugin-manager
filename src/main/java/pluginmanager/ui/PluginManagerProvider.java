@@ -35,6 +35,9 @@ public class PluginManagerProvider extends ComponentProvider {
     private Consumer<PluginRow> uninstallHandler = r -> {};
     private Runnable addRepoHandler = () -> {};
 
+    private JButton installButton;
+    private JButton uninstallButton;
+
     public PluginManagerProvider(PluginTool tool, String owner, PluginManagerService service) {
         super(tool, "Plugin Manager", owner);
         this.service = service;
@@ -66,17 +69,21 @@ public class PluginManagerProvider extends ComponentProvider {
         JToolBar toolbar = new JToolBar();
         toolbar.setFloatable(false);
         JButton refresh = new JButton("Refresh");
-        JButton install = new JButton("Install / Update");
-        JButton uninstall = new JButton("Uninstall");
+        installButton = new JButton("Install / Update");
+        uninstallButton = new JButton("Uninstall");
         JButton addRepo = new JButton("Add Repository…");
         refresh.addActionListener(e -> refreshAsync());
-        install.addActionListener(e -> installSelected());
-        uninstall.addActionListener(e -> uninstallSelected());
+        installButton.addActionListener(e -> installSelected());
+        uninstallButton.addActionListener(e -> uninstallSelected());
         addRepo.addActionListener(e -> addRepoHandler.run());
+        installButton.setEnabled(false);
+        uninstallButton.setEnabled(false);
         toolbar.add(refresh);
-        toolbar.add(install);
-        toolbar.add(uninstall);
+        toolbar.add(installButton);
+        toolbar.add(uninstallButton);
         toolbar.add(addRepo);
+
+        table.getSelectionModel().addListSelectionListener(e -> updateButtons());
 
         root.add(toolbar, BorderLayout.NORTH);
         root.add(new JScrollPane(table), BorderLayout.CENTER);
@@ -113,6 +120,22 @@ public class PluginManagerProvider extends ComponentProvider {
             return;
         }
         installHandler.accept(row);
+    }
+
+    private void updateButtons() {
+        int idx = table.getSelectedRow();
+        if (idx < 0) {
+            installButton.setEnabled(false);
+            uninstallButton.setEnabled(false);
+            return;
+        }
+        PluginRow row = model.getRow(table.convertRowIndexToModel(idx));
+        boolean hasCompatible = row.getBest() != null;
+        boolean isInstalled = row.getInstalledVersion() != null;
+        boolean upToDate = row.getStatus() == PluginRow.Status.UP_TO_DATE;
+        installButton.setEnabled(hasCompatible && !upToDate);
+        installButton.setText(isInstalled ? "Update" : "Install");
+        uninstallButton.setEnabled(isInstalled);
     }
 
     private void uninstallSelected() {
