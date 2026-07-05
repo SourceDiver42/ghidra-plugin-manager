@@ -6,6 +6,8 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 import pluginmanager.model.PluginManifest;
 import pluginmanager.model.PluginVersion;
@@ -61,6 +63,64 @@ public class PluginInstaller {
             manifest.getId(), version.getVersion(),
             repo.getSource().getName(), Instant.now().toString()));
         registry.save();
+    }
+
+    /**
+     * Removes the plugin's zip from the extensions dir and any extracted copy
+     * Ghidra unpacked under a user settings dir. Ghidra needs a restart before
+     * the change becomes visible in the running tool.
+     */
+    public UninstallResult uninstall(String pluginId) throws IOException {
+        var installed = registry.get(pluginId);
+        if (installed == null) {
+            throw new IOException("not installed: " + pluginId);
+        }
+
+        List<Path> removed = new ArrayList<>();
+        Path zip = extensionsDir.resolve(pluginId + "-" + installed.getVersion() + ".zip");
+        if (Files.deleteIfExists(zip)) removed.add(zip);
+
+        removed.addAll(removeExtractedCopies(pluginId));
+
+        registry.remove(pluginId);
+        registry.save();
+        return new UninstallResult(removed);
+    }
+
+    /**
+     * Ghidra extracts each installed extension into
+     * {@code ~/.ghidra/.ghidra_<VERSION>_<edition>/Extensions/<name>/}. Match by
+     * plugin id -- if the extension.properties `name` differs, users may need to
+     * clean up manually.
+     */
+    private List<Path> removeExtractedCopies(String pluginId) {
+        List<Path> removed = new ArrayList<>();
+        Path home = Path.of(System.getProperty("user.home"), ".ghidra");
+        if (!Files.isDirectory(home)) return removed;
+        try (var dirs = Files.list(home)) {
+            dirs.filter(Files::isDirectory)
+                .filter(p -> p.getFileName().toString().startsWith(".ghidra_"))
+                .map(p -> p.resolve("Extensions").resolve(pluginId))
+                .filter(Files::isDirectory)
+                .forEach(p -> {
+                    try { deleteRecursively(p); removed.add(p); }
+                    catch (IOException e) { /* best effort */ }
+                });
+        } catch (IOException ignored) {
+        }
+        return removed;
+    }
+
+    private static void deleteRecursively(Path root) throws IOException {
+        try (var stream = Files.walk(root)) {
+            stream.sorted(java.util.Comparator.reverseOrder())
+                  .forEach(p -> { try { Files.deleteIfExists(p); } catch (IOException ignored) {} });
+        }
+    }
+
+    public static class UninstallResult {
+        public final List<Path> removed;
+        public UninstallResult(List<Path> removed) { this.removed = removed; }
     }
 
     private static String sha256(Path file) throws IOException, NoSuchAlgorithmException {
