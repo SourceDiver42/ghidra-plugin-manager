@@ -1,7 +1,6 @@
 package pluginmanager.ui;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
@@ -11,6 +10,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JToolBar;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 
@@ -63,7 +63,8 @@ public class PluginManagerProvider extends ComponentProvider {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JToolBar toolbar = new JToolBar();
+        toolbar.setFloatable(false);
         JButton refresh = new JButton("Refresh");
         JButton install = new JButton("Install / Update");
         JButton uninstall = new JButton("Uninstall");
