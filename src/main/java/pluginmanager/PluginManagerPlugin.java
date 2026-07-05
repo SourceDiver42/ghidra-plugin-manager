@@ -5,8 +5,8 @@ import java.util.concurrent.CompletableFuture;
 import docking.action.DockingAction;
 import docking.action.MenuData;
 import ghidra.app.plugin.PluginCategoryNames;
-import ghidra.app.plugin.ProgramPlugin;
 import ghidra.framework.Application;
+import ghidra.framework.plugintool.Plugin;
 import ghidra.framework.plugintool.PluginInfo;
 import ghidra.framework.plugintool.PluginTool;
 import ghidra.framework.plugintool.util.PluginStatus;
@@ -21,7 +21,7 @@ import pluginmanager.ui.PluginRow;
     shortDescription = "Manage third-party plugins",
     description = "Discover, install, and update Ghidra plugins from configured repositories."
 )
-public class PluginManagerPlugin extends ProgramPlugin {
+public class PluginManagerPlugin extends Plugin {
 
     private PluginManagerService service;
     private PluginManagerProvider provider;
